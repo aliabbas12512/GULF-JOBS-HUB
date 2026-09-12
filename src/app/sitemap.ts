@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { supabaseAdmin } from "@/lib/supabase/server";
+import { guides } from "@/lib/guides/data";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.sbtjobshub.online";
 
@@ -14,19 +15,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Supabase client property access can throw synchronously (missing env
   // vars), so this needs a real try/catch rather than a chained .catch(),
   // which would never see an error thrown before Promise.all is invoked.
-  let jobs: { slug: string; updated_at: string }[] | null = null;
-  let categories: { slug: string }[] | null = null;
-  let countries: { slug: string }[] | null = null;
+  let jobs: { slug: string; updated_at: string; category_id: string | null; country_id: string | null }[] | null =
+    null;
+  let categories: { slug: string; id: string }[] | null = null;
+  let countries: { slug: string; id: string }[] | null = null;
   try {
     const result = await Promise.all([
       supabaseAdmin
         .from("jobs")
-        .select("slug, updated_at")
+        .select("slug, updated_at, category_id, country_id")
         .eq("status", "published")
         .order("updated_at", { ascending: false })
         .limit(5000),
-      supabaseAdmin.from("categories").select("slug"),
-      supabaseAdmin.from("countries").select("slug"),
+      supabaseAdmin.from("categories").select("slug, id"),
+      supabaseAdmin.from("countries").select("slug, id"),
     ]);
     jobs = result[0].data;
     categories = result[1].data;
@@ -34,6 +36,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch {
     // fall through with null data below
   }
+
+  // Only list category/location pages that currently have at least one
+  // published job - an empty category or location page is thin content
+  // and shouldn't be advertised to crawlers via the sitemap.
+  const categoryIdsWithJobs = new Set((jobs ?? []).map((j) => j.category_id).filter(Boolean));
+  const countryIdsWithJobs = new Set((jobs ?? []).map((j) => j.country_id).filter(Boolean));
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/`, changeFrequency: "daily", priority: 1 },
@@ -54,17 +62,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  const categoryRoutes: MetadataRoute.Sitemap = (categories ?? []).map((c) => ({
-    url: `${siteUrl}/categories/${c.slug}`,
-    changeFrequency: "daily",
-    priority: 0.6,
-  }));
+  const categoryRoutes: MetadataRoute.Sitemap = (categories ?? [])
+    .filter((c) => categoryIdsWithJobs.has(c.id))
+    .map((c) => ({
+      url: `${siteUrl}/categories/${c.slug}`,
+      changeFrequency: "daily",
+      priority: 0.6,
+    }));
 
-  const countryRoutes: MetadataRoute.Sitemap = (countries ?? []).map((c) => ({
-    url: `${siteUrl}/locations/${c.slug}`,
-    changeFrequency: "daily",
-    priority: 0.6,
-  }));
+  const countryRoutes: MetadataRoute.Sitemap = (countries ?? [])
+    .filter((c) => countryIdsWithJobs.has(c.id))
+    .map((c) => ({
+      url: `${siteUrl}/locations/${c.slug}`,
+      changeFrequency: "daily",
+      priority: 0.6,
+    }));
 
-  return [...staticRoutes, ...jobRoutes, ...categoryRoutes, ...countryRoutes];
+  const guideRoutes: MetadataRoute.Sitemap = [
+    { url: `${siteUrl}/guides`, changeFrequency: "monthly", priority: 0.6 },
+    ...guides.map((g) => ({
+      url: `${siteUrl}/guides/${g.slug}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
+  ];
+
+  return [...staticRoutes, ...jobRoutes, ...categoryRoutes, ...countryRoutes, ...guideRoutes];
 }

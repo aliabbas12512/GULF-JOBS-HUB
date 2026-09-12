@@ -1,4 +1,37 @@
 import type { JobWithRelations } from "@/types";
+import { parseStructuredDescription } from "@/lib/utils/parseDescription";
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/**
+ * Google's JobPosting structured data supports (and recommends) basic HTML
+ * markup in the description field for readability. Converts our "## Heading"
+ * / "- bullet" description format into clean semantic HTML; falls back to
+ * the raw text for legacy plain-text descriptions.
+ */
+function descriptionToHtml(description: string): string {
+  const sections = parseStructuredDescription(description);
+  if (!sections) return escapeHtml(description);
+
+  return sections
+    .map((section) => {
+      const heading = `<h3>${escapeHtml(section.heading)}</h3>`;
+      const paragraphs = section.paragraphs
+        .map((p) => `<p>${escapeHtml(p)}</p>`)
+        .join("");
+      const bullets =
+        section.bullets.length > 0
+          ? `<ul>${section.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+          : "";
+      return heading + paragraphs + bullets;
+    })
+    .join("");
+}
 
 const EMPLOYMENT_TYPE_SCHEMA: Record<string, string> = {
   full_time: "FULL_TIME",
@@ -13,7 +46,7 @@ export function buildJobPostingSchema(job: JobWithRelations, siteUrl: string) {
     "@context": "https://schema.org",
     "@type": "JobPosting",
     title: job.title,
-    description: job.description,
+    description: descriptionToHtml(job.description),
     identifier: {
       "@type": "PropertyValue",
       name: job.company?.name ?? "Gulf Job Hub",

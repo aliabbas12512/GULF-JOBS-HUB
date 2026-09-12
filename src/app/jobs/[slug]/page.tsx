@@ -19,6 +19,7 @@ import {
   formatSalary,
   linesToList,
 } from "@/lib/utils/format";
+import { parseStructuredDescription } from "@/lib/utils/parseDescription";
 import { EMPLOYMENT_TYPE_LABELS } from "@/lib/constants";
 import { buildJobPostingSchema, buildBreadcrumbSchema } from "@/lib/seo/jobPostingSchema";
 import { safeJsonLd } from "@/lib/utils/jsonLd";
@@ -40,7 +41,9 @@ export async function generateMetadata({
 
   const locationLabel = [job.location?.name, job.country?.name].filter(Boolean).join(", ");
   const title = `${job.title} - ${job.company?.name ?? "Gulf Job Hub"}`;
-  const description = job.description.slice(0, 155);
+  const overviewSections = parseStructuredDescription(job.description);
+  const metaSource = overviewSections?.[0]?.paragraphs.join(" ") || job.description;
+  const description = metaSource.slice(0, 155);
 
   return {
     title,
@@ -86,6 +89,7 @@ export default async function JobDetailsPage({ params }: { params: Promise<Param
   const requirements = linesToList(job.requirements);
   const qualifications = linesToList(job.qualifications);
   const benefits = linesToList(job.benefits);
+  const structuredSections = parseStructuredDescription(job.description);
 
   return (
     <div className="pb-24 sm:pb-0">
@@ -161,34 +165,52 @@ export default async function JobDetailsPage({ params }: { params: Promise<Param
             {job.country?.name && <Badge tone="neutral">{job.country.name}</Badge>}
           </div>
 
-          <Section title="Job Description">
-            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600">
-              {job.description}
-            </p>
-          </Section>
+          {structuredSections ? (
+            structuredSections.map((section, idx) => (
+              <Section key={idx} title={section.heading}>
+                {section.paragraphs.map((p, pIdx) => (
+                  <p
+                    key={pIdx}
+                    className="mb-3 text-sm leading-relaxed text-slate-600 last:mb-0"
+                  >
+                    {p}
+                  </p>
+                ))}
+                {section.bullets.length > 0 && <BulletList items={section.bullets} />}
+              </Section>
+            ))
+          ) : (
+            <>
+              <Section title="Job Description">
+                <p className="whitespace-pre-line text-sm leading-relaxed text-slate-600">
+                  {job.description}
+                </p>
+              </Section>
 
-          {responsibilities.length > 0 && (
-            <Section title="Responsibilities">
-              <BulletList items={responsibilities} />
-            </Section>
-          )}
+              {responsibilities.length > 0 && (
+                <Section title="Responsibilities">
+                  <BulletList items={responsibilities} />
+                </Section>
+              )}
 
-          {requirements.length > 0 && (
-            <Section title="Requirements">
-              <BulletList items={requirements} />
-            </Section>
-          )}
+              {requirements.length > 0 && (
+                <Section title="Requirements">
+                  <BulletList items={requirements} />
+                </Section>
+              )}
 
-          {qualifications.length > 0 && (
-            <Section title="Qualifications">
-              <BulletList items={qualifications} />
-            </Section>
-          )}
+              {qualifications.length > 0 && (
+                <Section title="Qualifications">
+                  <BulletList items={qualifications} />
+                </Section>
+              )}
 
-          {benefits.length > 0 && (
-            <Section title="Benefits">
-              <BulletList items={benefits} />
-            </Section>
+              {benefits.length > 0 && (
+                <Section title="Benefits">
+                  <BulletList items={benefits} />
+                </Section>
+              )}
+            </>
           )}
 
           <div className="rounded-2xl border-2 border-brand-100 bg-brand-50 p-6">

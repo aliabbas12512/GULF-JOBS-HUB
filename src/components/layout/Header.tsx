@@ -10,6 +10,7 @@ const links = [
   { href: "/jobs", label: "Jobs" },
   { href: "/categories", label: "Categories" },
   { href: "/locations", label: "Locations" },
+  { href: "/guides", label: "Guides" },
 ];
 
 export async function Header() {

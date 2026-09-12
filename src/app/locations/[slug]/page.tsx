@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { listPublicJobs } from "@/lib/db/jobs";
 import { getLocationsByCountry } from "@/lib/db/reference-data";
@@ -8,6 +9,7 @@ import { JobCard } from "@/components/jobs/JobCard";
 import { EmptyState } from "@/components/jobs/EmptyState";
 import { Pagination } from "@/components/jobs/Pagination";
 import { cn } from "@/lib/utils/cn";
+import { guides } from "@/lib/guides/data";
 
 type Params = { slug: string };
 type SearchParamsT = { city?: string; page?: string };
@@ -19,16 +21,33 @@ async function getCountry(slug: string) {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<Params>;
+  searchParams: Promise<SearchParamsT>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  const { city } = await searchParams;
   const country = await getCountry(slug);
   if (!country) return { title: "Location Not Found" };
+
+  const { total } = await listPublicJobs({
+    countrySlug: slug,
+    locationSlug: city,
+    page: 1,
+    pageSize: 1,
+  });
+
   return {
-    title: `Jobs in ${country.name}`,
+    title: city ? `Jobs in ${country.name}` : `Jobs in ${country.name}`,
     description: `Browse the latest jobs in ${country.name}.`,
+    // City filter is a view of this same page, not a distinct page - always
+    // canonicalize to the country URL so ?city=... variants aren't indexed
+    // as separate near-duplicate pages.
     alternates: { canonical: `/locations/${slug}` },
+    // Keep thin/empty combinations (e.g. a city with no current openings)
+    // out of the index, but still crawlable.
+    robots: total > 0 ? undefined : { index: false, follow: true },
   };
 }
 
@@ -51,6 +70,7 @@ export default async function LocationDetailPage({
     locationSlug: city,
     page,
   });
+  const relatedGuides = guides.filter((g) => g.relatedCountrySlug === slug);
 
   return (
     <div className="container-page py-10">
@@ -59,6 +79,20 @@ export default async function LocationDetailPage({
         <p className="mt-1.5 text-sm text-slate-500">
           {total} {total === 1 ? "job" : "jobs"} available.
         </p>
+        {relatedGuides.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+            {relatedGuides.map((g) => (
+              <Link
+                key={g.slug}
+                href={`/guides/${g.slug}`}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:text-brand-700"
+              >
+                {g.title}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {cities.length > 0 && (

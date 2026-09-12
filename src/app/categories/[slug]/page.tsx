@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { listPublicJobs } from "@/lib/db/jobs";
 import { JobCard } from "@/components/jobs/JobCard";
 import { EmptyState } from "@/components/jobs/EmptyState";
 import { Pagination } from "@/components/jobs/Pagination";
+import { guides } from "@/lib/guides/data";
 
 type Params = { slug: string };
 type SearchParamsT = { page?: string };
@@ -22,10 +25,17 @@ export async function generateMetadata({
   const { slug } = await params;
   const category = await getCategory(slug);
   if (!category) return { title: "Category Not Found" };
+
+  const { total } = await listPublicJobs({ categorySlug: slug, page: 1, pageSize: 1 });
+
   return {
     title: `${category.name} Jobs`,
     description: `Browse the latest ${category.name} jobs across the Gulf region.`,
     alternates: { canonical: `/categories/${slug}` },
+    // A category page with no open roles is thin content - keep it
+    // crawlable (so links still pass through) but out of the index until
+    // it has real listings again.
+    robots: total > 0 ? undefined : { index: false, follow: true },
   };
 }
 
@@ -43,6 +53,7 @@ export default async function CategoryDetailPage({
 
   const page = Math.max(1, Number(pageParam) || 1);
   const { jobs, total, totalPages } = await listPublicJobs({ categorySlug: slug, page });
+  const relatedGuide = guides.find((g) => g.relatedCategorySlug === slug);
 
   return (
     <div className="container-page py-10">
@@ -51,6 +62,15 @@ export default async function CategoryDetailPage({
         <p className="mt-1.5 text-sm text-slate-500">
           {total} {total === 1 ? "job" : "jobs"} available in {category.name}.
         </p>
+        {relatedGuide && (
+          <Link
+            href={`/guides/${relatedGuide.slug}`}
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:text-brand-700"
+          >
+            Read our {category.name} career guide
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        )}
       </div>
 
       {jobs.length > 0 ? (

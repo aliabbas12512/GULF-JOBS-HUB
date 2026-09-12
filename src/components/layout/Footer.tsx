@@ -84,6 +84,7 @@ export async function Footer() {
           <FooterLink href="/jobs">Jobs</FooterLink>
           <FooterLink href="/categories">Categories</FooterLink>
           <FooterLink href="/locations">Locations</FooterLink>
+          <FooterLink href="/guides">Career Guides</FooterLink>
         </FooterCol>
 
         <FooterCol title="Locations">
