@@ -4,6 +4,10 @@ import { requireAdmin } from "@/lib/auth/session";
 import { Sidebar } from "@/components/admin/Sidebar";
 import { MobileTopbar } from "@/components/admin/MobileTopbar";
 
+// Admin is session-gated and reads the DB strictly: never prerender it.
+// Without this, a missing/paused Supabase fails the whole production build.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: { default: "Admin Dashboard", template: "%s | Admin - Gulf Job Hub" },
   robots: { index: false, follow: false },

@@ -8,9 +8,9 @@ export async function GET() {
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const [countries, categories, locations] = await Promise.all([
-    getCountries(),
-    getCategories(),
-    getLocations(),
+    getCountries({ strict: true }),
+    getCategories({ strict: true }),
+    getLocations({ strict: true }),
   ]);
   const countryById = new Map(countries.map((c) => [c.id, c.name]));
 

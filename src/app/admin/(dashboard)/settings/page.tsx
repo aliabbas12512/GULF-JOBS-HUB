@@ -4,7 +4,7 @@ import { SettingsForm } from "@/components/admin/SettingsForm";
 export const metadata = { title: "Site Settings" };
 
 export default async function AdminSettingsPage() {
-  const settings = await getSiteSettings();
+  const settings = await getSiteSettings({ strict: true });
   const adSlots = getAdSlots(settings);
   const social = getSocialLinks(settings);
 

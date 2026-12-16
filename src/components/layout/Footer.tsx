@@ -33,9 +33,8 @@ function InstagramGlyph() {
 }
 
 export async function Footer() {
-  const settings = await getSiteSettings();
+  const [settings, countries] = await Promise.all([getSiteSettings(), getCountries()]);
   const social = getSocialLinks(settings);
-  const countries = await getCountries();
 
   const year = new Date().getFullYear();
 

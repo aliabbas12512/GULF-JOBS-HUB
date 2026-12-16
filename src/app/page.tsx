@@ -40,8 +40,8 @@ export default async function HomePage() {
             </div>
           ) : (
             <p className="mt-8 text-sm text-slate-500">
-              No jobs published yet. Check back soon, or explore the admin dashboard to add the
-              first listing.
+              No jobs are listed right now. New Gulf opportunities are added regularly — please check
+              back soon.
             </p>
           )}
 

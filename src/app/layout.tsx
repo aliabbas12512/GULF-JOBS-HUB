@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.sbtjobshub.online";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getSiteSettings().catch(() => null);
+  const settings = await getSiteSettings();
   const title = settings?.seo_title || `${SITE_NAME} - ${SITE_TAGLINE}`;
   const description = settings?.seo_description || SITE_TAGLINE;
 
@@ -54,8 +54,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const settings = await getSiteSettings().catch(() => null);
-  const adSlots = settings ? getAdSlots(settings) : null;
+  const settings = await getSiteSettings();
+  const adSlots = getAdSlots(settings);
   const organizationLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -76,22 +76,20 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: safeJsonLd(organizationLd) }}
         />
-        {adSlots && (
-          <AdSlot enabled={adSlots.header_enabled} code={adSlots.header_code} label="Header" />
-        )}
+        <AdSlot enabled={adSlots.header_enabled} code={adSlots.header_code} label="Header" />
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
-      </body>
-      {/* Google AdSense - loaded once site-wide via next/script so Next.js
+        {/* Google AdSense - loaded once site-wide via next/script so Next.js
           de-duplicates it across client-side navigation. */}
-      <Script
-        id="adsbygoogle-init"
+        <Script
+          id="adsbygoogle-init"
         async
         src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
         crossOrigin="anonymous"
         strategy="afterInteractive"
       />
+      </body>
     </html>
   );
 }

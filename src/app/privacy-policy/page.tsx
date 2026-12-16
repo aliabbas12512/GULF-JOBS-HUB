@@ -71,9 +71,27 @@ export default async function PrivacyPolicyPage() {
 
       <h2 className="text-lg font-bold text-navy-900">Third-Party Advertising</h2>
       <p>
-        We may display advertisements from third-party ad networks (such as Google AdSense). These
-        networks may use cookies to serve ads based on your prior visits to this and other websites.
-        You can opt out of personalized advertising through your ad network&apos;s settings.
+        We display advertisements served by Google AdSense. Google and its partners may use
+        cookies (including the DoubleClick cookie) to serve ads based on your prior visits to this
+        and other websites. You can opt out of personalised advertising by visiting{" "}
+        <a
+          href="https://www.google.com/settings/ads"
+          className="font-medium text-brand-600 hover:underline"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Google Ads Settings
+        </a>
+        , and you can learn how Google uses data from sites that use its services at{" "}
+        <a
+          href="https://policies.google.com/technologies/partner-sites"
+          className="font-medium text-brand-600 hover:underline"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          policies.google.com/technologies/partner-sites
+        </a>
+        .
       </p>
 
       <h2 className="text-lg font-bold text-navy-900">Your Rights</h2>

@@ -34,8 +34,8 @@ export default async function AdminJobsPage({
       countryId: params.country,
       page,
     }),
-    getCategories(),
-    getCountries(),
+    getCategories({ strict: true }),
+    getCountries({ strict: true }),
   ]);
 
   return (

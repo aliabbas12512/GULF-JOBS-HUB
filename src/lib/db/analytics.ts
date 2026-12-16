@@ -1,14 +1,25 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import type { Enums } from "@/types/database";
+import { safePublicWrite } from "./resilient";
 
 export async function logJobEvent(jobId: string, eventType: Enums<"event_type">) {
-  await supabaseAdmin.from("job_events").insert({ job_id: jobId, event_type: eventType });
+  await safePublicWrite("logJobEvent", async () => {
+    const { error } = await supabaseAdmin
+      .from("job_events")
+      .insert({ job_id: jobId, event_type: eventType });
+    if (error) throw new Error(error.message);
+  });
 }
 
 export async function logSearchQuery(query: string, resultsCount: number) {
   if (!query.trim()) return;
-  await supabaseAdmin.from("search_queries").insert({ query: query.trim(), results_count: resultsCount });
+  await safePublicWrite("logSearchQuery", async () => {
+    const { error } = await supabaseAdmin
+      .from("search_queries")
+      .insert({ query: query.trim(), results_count: resultsCount });
+    if (error) throw new Error(error.message);
+  });
 }
 
 export async function getMostViewedJobs(limit = 10) {

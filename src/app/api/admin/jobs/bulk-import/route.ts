@@ -63,9 +63,9 @@ export async function POST(request: NextRequest) {
   }
 
   const [countries, categories, locations] = await Promise.all([
-    getCountries(),
-    getCategories(),
-    getLocations(),
+    getCountries({ strict: true }),
+    getCategories({ strict: true }),
+    getLocations({ strict: true }),
   ]);
 
   const { valid, invalid } = validateRows(rawRows, { countries, categories, locations });

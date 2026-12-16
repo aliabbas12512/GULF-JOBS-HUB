@@ -6,6 +6,7 @@ import { getGuide, guides } from "@/lib/guides/data";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { buildBreadcrumbSchema } from "@/lib/seo/jobPostingSchema";
 import { safeJsonLd } from "@/lib/utils/jsonLd";
+import { safePublicRead } from "@/lib/db/resilient";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.sbtjobshub.online";
 
@@ -40,20 +41,34 @@ export default async function GuideDetailPage({ params }: { params: Promise<Para
 
   const [relatedCategory, relatedCountry] = await Promise.all([
     guide.relatedCategorySlug
-      ? supabaseAdmin
-          .from("categories")
-          .select("name, slug")
-          .eq("slug", guide.relatedCategorySlug)
-          .maybeSingle()
-          .then((r) => r.data)
+      ? safePublicRead(
+          "guideRelatedCategory",
+          async () => {
+            const { data, error } = await supabaseAdmin
+              .from("categories")
+              .select("name, slug")
+              .eq("slug", guide.relatedCategorySlug!)
+              .maybeSingle();
+            if (error) throw new Error(error.message);
+            return data;
+          },
+          null
+        )
       : null,
     guide.relatedCountrySlug
-      ? supabaseAdmin
-          .from("countries")
-          .select("name, slug")
-          .eq("slug", guide.relatedCountrySlug)
-          .maybeSingle()
-          .then((r) => r.data)
+      ? safePublicRead(
+          "guideRelatedCountry",
+          async () => {
+            const { data, error } = await supabaseAdmin
+              .from("countries")
+              .select("name, slug")
+              .eq("slug", guide.relatedCountrySlug!)
+              .maybeSingle();
+            if (error) throw new Error(error.message);
+            return data;
+          },
+          null
+        )
       : null,
   ]);
 

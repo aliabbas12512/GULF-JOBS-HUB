@@ -10,13 +10,34 @@ import { EmptyState } from "@/components/jobs/EmptyState";
 import { Pagination } from "@/components/jobs/Pagination";
 import { cn } from "@/lib/utils/cn";
 import { guides } from "@/lib/guides/data";
+import { publicReadResult } from "@/lib/db/resilient";
 
 type Params = { slug: string };
 type SearchParamsT = { city?: string; page?: string };
 
 async function getCountry(slug: string) {
-  const { data } = await supabaseAdmin.from("countries").select("*").eq("slug", slug).maybeSingle();
-  return data;
+  const { value, degraded } = await publicReadResult(
+    "getCountry",
+    async () => {
+      const { data, error } = await supabaseAdmin
+        .from("countries")
+        .select("*")
+        .eq("slug", slug)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    null
+  );
+  if (value) return value;
+  if (degraded) {
+    return {
+      id: "",
+      name: slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+      slug,
+    };
+  }
+  return null;
 }
 
 export async function generateMetadata({

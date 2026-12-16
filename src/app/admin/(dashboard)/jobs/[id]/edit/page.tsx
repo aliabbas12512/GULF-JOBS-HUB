@@ -13,9 +13,9 @@ export default async function EditJobPage({
   const { id } = await params;
   const [job, countries, locations, categories] = await Promise.all([
     getJobById(id),
-    getCountries(),
-    getLocations(),
-    getCategories(),
+    getCountries({ strict: true }),
+    getLocations({ strict: true }),
+    getCategories({ strict: true }),
   ]);
 
   if (!job) notFound();

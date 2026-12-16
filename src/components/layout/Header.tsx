@@ -14,7 +14,10 @@ const links = [
 ];
 
 export async function Header() {
-  const [session, settings] = await Promise.all([getSession(), getSiteSettings()]);
+  const [session, settings] = await Promise.all([
+    getSession().catch(() => null),
+    getSiteSettings(),
+  ]);
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur">

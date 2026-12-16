@@ -24,6 +24,14 @@ function getClient(): SupabaseClient<Database> {
 
   cachedClient = createClient<Database>(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
+    global: {
+      // Hard cap every Supabase HTTP request. A paused/unreachable project
+      // otherwise hangs public pages for ~20s before erroring. Public
+      // reads additionally race a shorter timeout in lib/db/resilient.ts;
+      // admin/write calls surface this as a clear timeout error.
+      fetch: (input, init) =>
+        fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(5000) }),
+    },
   });
   return cachedClient;
 }

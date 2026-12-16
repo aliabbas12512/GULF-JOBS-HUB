@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { guides } from "@/lib/guides/data";
+import { withTimeout } from "@/lib/db/resilient";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.sbtjobshub.online";
 
@@ -20,7 +21,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let categories: { slug: string; id: string }[] | null = null;
   let countries: { slug: string; id: string }[] | null = null;
   try {
-    const result = await Promise.all([
+    const result = await withTimeout(
+      Promise.all([
       supabaseAdmin
         .from("jobs")
         .select("slug, updated_at, category_id, country_id")
@@ -28,8 +30,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .order("updated_at", { ascending: false })
         .limit(5000),
       supabaseAdmin.from("categories").select("slug, id"),
-      supabaseAdmin.from("countries").select("slug, id"),
-    ]);
+        supabaseAdmin.from("countries").select("slug, id"),
+      ]),
+      1500,
+      "sitemap"
+    );
     jobs = result[0].data;
     categories = result[1].data;
     countries = result[2].data;

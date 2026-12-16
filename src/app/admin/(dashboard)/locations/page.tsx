@@ -4,7 +4,7 @@ import { LocationManager } from "@/components/admin/LocationManager";
 export const metadata = { title: "Locations" };
 
 export default async function AdminLocationsPage() {
-  const [countries, locations] = await Promise.all([getCountries(), getLocations()]);
+  const [countries, locations] = await Promise.all([getCountries({ strict: true }), getLocations({ strict: true })]);
 
   return (
     <div className="space-y-6">

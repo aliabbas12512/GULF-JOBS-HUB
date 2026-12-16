@@ -4,7 +4,7 @@ import { CategoryManager } from "@/components/admin/CategoryManager";
 export const metadata = { title: "Categories" };
 
 export default async function AdminCategoriesPage() {
-  const categories = await getCategories();
+  const categories = await getCategories({ strict: true });
 
   return (
     <div className="space-y-6">

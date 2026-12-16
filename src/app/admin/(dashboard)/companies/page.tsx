@@ -4,7 +4,7 @@ import { CompanyManager } from "@/components/admin/CompanyManager";
 export const metadata = { title: "Companies" };
 
 export default async function AdminCompaniesPage() {
-  const companies = await getCompanies();
+  const companies = await getCompanies({ strict: true });
 
   return (
     <div className="space-y-6">

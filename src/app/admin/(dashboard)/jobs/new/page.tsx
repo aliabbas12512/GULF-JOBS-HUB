@@ -5,9 +5,9 @@ export const metadata = { title: "Add New Job" };
 
 export default async function NewJobPage() {
   const [countries, locations, categories] = await Promise.all([
-    getCountries(),
-    getLocations(),
-    getCategories(),
+    getCountries({ strict: true }),
+    getLocations({ strict: true }),
+    getCategories({ strict: true }),
   ]);
 
   return (

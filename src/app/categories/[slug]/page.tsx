@@ -8,13 +8,36 @@ import { JobCard } from "@/components/jobs/JobCard";
 import { EmptyState } from "@/components/jobs/EmptyState";
 import { Pagination } from "@/components/jobs/Pagination";
 import { guides } from "@/lib/guides/data";
+import { publicReadResult } from "@/lib/db/resilient";
 
 type Params = { slug: string };
 type SearchParamsT = { page?: string };
 
 async function getCategory(slug: string) {
-  const { data } = await supabaseAdmin.from("categories").select("*").eq("slug", slug).maybeSingle();
-  return data;
+  const { value, degraded } = await publicReadResult(
+    "getCategory",
+    async () => {
+      const { data, error } = await supabaseAdmin
+        .from("categories")
+        .select("*")
+        .eq("slug", slug)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    null
+  );
+  if (value) return value;
+  // DB down != category doesn't exist: render an empty state named from the
+  // slug instead of 500/404. A genuine miss (DB answered, no row) 404s.
+  if (degraded) {
+    return {
+      id: "",
+      name: slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+      slug,
+    };
+  }
+  return null;
 }
 
 export async function generateMetadata({

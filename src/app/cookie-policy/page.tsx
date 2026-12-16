@@ -32,8 +32,18 @@ export default async function CookiePolicyPage() {
           These cannot be disabled as they are required for the site to function.
         </li>
         <li>
-          <strong>Advertising cookies:</strong> if ad slots are enabled, our advertising partners
-          (such as Google AdSense) may set cookies to serve relevant ads and measure performance.
+          <strong>Advertising cookies:</strong> Google AdSense may set cookies (including the
+          DoubleClick cookie) to serve ads based on your prior visits to this and other websites
+          and to measure ad performance. You can opt out of personalised advertising at{" "}
+          <a
+            href="https://www.google.com/settings/ads"
+            className="font-medium text-brand-600 hover:underline"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Google Ads Settings
+          </a>
+          .
         </li>
       </ul>
 

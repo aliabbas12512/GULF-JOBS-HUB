@@ -41,15 +41,11 @@ export function AdSlot({
 }) {
   if (!enabled) return null;
 
-  if (!code.trim()) {
-    return (
-      <div
-        className={`flex min-h-[90px] items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-400 ${className ?? ""}`}
-      >
-        {label} ad slot - configure in Admin &gt; Settings
-      </div>
-    );
-  }
+  // AdSense only (Ali's decision: no Adsterra/other networks). Manual units
+  // are pasted in Admin -> Settings, so refuse to render any stored snippet
+  // that is not an AdSense unit — this also neutralises any legacy Adsterra
+  // code still sitting in the database ad_slots.
+  if (!code.trim() || !code.includes("adsbygoogle")) return null;
 
   const { markup, scripts } = extractScripts(code);
   const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "-");

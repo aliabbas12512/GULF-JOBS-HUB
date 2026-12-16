@@ -5,6 +5,7 @@ import { generateJobReference } from "./reference";
 import { slugify } from "@/lib/utils/slug";
 import type { JobWithRelations, JobStatus, EmploymentType } from "@/types";
 import type { TablesInsert, TablesUpdate } from "@/types/database";
+import { safePublicRead, safePublicWrite } from "./resilient";
 
 // Keyword is interpolated into a PostgREST .or() filter string - strip
 // characters that have structural meaning there (",", "(", ")") so a
@@ -33,7 +34,7 @@ export type PublicJobFilters = {
   pageSize?: number;
 };
 
-export async function listPublicJobs(filters: PublicJobFilters): Promise<{
+async function listPublicJobsImpl(filters: PublicJobFilters): Promise<{
   jobs: JobWithRelations[];
   total: number;
   page: number;
@@ -120,7 +121,7 @@ export async function listPublicJobs(filters: PublicJobFilters): Promise<{
   };
 }
 
-export async function getLatestPublishedJobs(limit = 6): Promise<JobWithRelations[]> {
+async function getLatestPublishedJobsImpl(limit = 6): Promise<JobWithRelations[]> {
   const { data, error } = await supabaseAdmin
     .from("jobs")
     .select(JOB_SELECT)
@@ -132,7 +133,7 @@ export async function getLatestPublishedJobs(limit = 6): Promise<JobWithRelation
   return (data ?? []) as unknown as JobWithRelations[];
 }
 
-export async function getJobBySlug(slug: string): Promise<JobWithRelations | null> {
+async function getJobBySlugImpl(slug: string): Promise<JobWithRelations | null> {
   const { data, error } = await supabaseAdmin
     .from("jobs")
     .select(JOB_SELECT)
@@ -152,7 +153,7 @@ export async function getJobById(id: string): Promise<JobWithRelations | null> {
   return (data as unknown as JobWithRelations) ?? null;
 }
 
-export async function getRelatedJobs(job: JobWithRelations, limit = 4): Promise<JobWithRelations[]> {
+async function getRelatedJobsImpl(job: JobWithRelations, limit = 4): Promise<JobWithRelations[]> {
   let query = supabaseAdmin
     .from("jobs")
     .select(JOB_SELECT)
@@ -163,6 +164,32 @@ export async function getRelatedJobs(job: JobWithRelations, limit = 4): Promise<
   const { data, error } = await query.order("published_date", { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []) as unknown as JobWithRelations[];
+}
+
+// Public wrappers: DB missing/paused/slow => empty state, never a 500.
+// Admin reads (listAdminJobs, getJobById) and all writes stay strict.
+export async function listPublicJobs(filters: PublicJobFilters) {
+  const page = Math.max(1, filters.page ?? 1);
+  const pageSize = filters.pageSize ?? JOBS_PER_PAGE;
+  return safePublicRead("listPublicJobs", () => listPublicJobsImpl(filters), {
+    jobs: [] as JobWithRelations[],
+    total: 0,
+    page,
+    pageSize,
+    totalPages: 1,
+  });
+}
+
+export async function getLatestPublishedJobs(limit = 6): Promise<JobWithRelations[]> {
+  return safePublicRead("getLatestPublishedJobs", () => getLatestPublishedJobsImpl(limit), []);
+}
+
+export async function getJobBySlug(slug: string): Promise<JobWithRelations | null> {
+  return safePublicRead("getJobBySlug", () => getJobBySlugImpl(slug), null);
+}
+
+export async function getRelatedJobs(job: JobWithRelations, limit = 4): Promise<JobWithRelations[]> {
+  return safePublicRead("getRelatedJobs", () => getRelatedJobsImpl(job, limit), []);
 }
 
 export type AdminJobFilters = {
@@ -317,7 +344,10 @@ export async function deleteJob(id: string) {
 }
 
 export async function incrementJobViews(id: string) {
-  await supabaseAdmin.rpc("increment_job_views", { job_id: id });
+  await safePublicWrite("incrementJobViews", async () => {
+    const { error } = await supabaseAdmin.rpc("increment_job_views", { job_id: id });
+    if (error) throw new Error(error.message);
+  });
 }
 
 export type BulkImportRow = {
