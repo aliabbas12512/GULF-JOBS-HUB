@@ -8,7 +8,7 @@ import "server-only";
  * an empty state. Admin and write paths do NOT use this — they keep
  * throwing so failures are loud and nothing is silently overwritten.
  */
-export const PUBLIC_DB_TIMEOUT_MS = 1500;
+export const PUBLIC_DB_TIMEOUT_MS = 4000;
 
 export type ReadOptions = {
   /** Admin/write-adjacent reads: throw instead of falling back. */
